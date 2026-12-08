@@ -53,9 +53,13 @@ describe('Content safety and publication boundaries', () => {
     fs.writeFileSync(path.join(root, 'second', 'index.mdx'), draft);
     expect(() => readStudies(root, publicRoot)).toThrow(/Duplicate slug/);
   });
-  it('validates both approved studies for production', () => {
+  it('publishes the reviewed portfolio including Thoughtjar', () => {
     const studies = readStudies();
-    expect(studies.map(study => study.slug)).toEqual(['social-content-agent', 'motionbrief']);
-    expect(visibleStudies(studies, 'production').map(study => study.slug)).toEqual(['social-content-agent', 'motionbrief']);
+    const published = visibleStudies(studies, 'production');
+    expect(published.map(study => study.slug)).toEqual([
+      'thoughtjar', 'motionbrief', 'hermes-hub', 'social-content-agent',
+      'jev-screening-evaluation', 'cbs-fact-post-generator',
+    ]);
+    expect(published.every(study => study.evidenceReviewed && study.cover)).toBe(true);
   });
 });

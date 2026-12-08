@@ -35,3 +35,20 @@ test('sitemap and metadata include the published study at the confirmed domain',
   expect(robots).toContain('Allow: /');
   expect(robots).toContain('Sitemap: https://work.nikema.dev/sitemap.xml');
 });
+
+test('production publishes Thoughtjar with live screenshots and both demos', async ({ page, request }) => {
+  const response = await page.goto('/case-studies/thoughtjar');
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: 'Building a place to catch a thought' })).toBeVisible();
+  await expect(page.locator('.draft-notice')).toHaveCount(0);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://work.nikema.dev/case-studies/thoughtjar');
+  for (const image of await page.locator('main img').all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(page.locator('iframe[src="https://www.youtube-nocookie.com/embed/Rqa5wM2QVRs"]')).toHaveCount(1);
+  await expect(page.locator('iframe[src="https://www.youtube-nocookie.com/embed/SKtK-VdL9cM"]')).toHaveCount(1);
+  expect(await (await request.get('/sitemap.xml')).text()).toContain('https://work.nikema.dev/case-studies/thoughtjar');
+  await page.goto('/');
+  await expect(page.locator('a[href="/case-studies/thoughtjar"]')).toBeVisible();
+});

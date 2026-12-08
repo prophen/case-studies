@@ -1,0 +1,141 @@
+---
+slug: thoughtjar
+project: Thoughtjar
+title: Building a place to catch a thought
+summary: I built a voice memo app on Harakumo, then changed its hosting, followed recording failures through the pipeline, and turned a jar and firefly into the interface.
+draft: false
+evidenceReviewed: true
+order: 1
+cover: /case-studies/thoughtjar/library-live.png
+coverAlt: Thoughtjar's live light-mode recorder, morning rewind, weekly jar shelf, and memo library filtered to Demo Recording of ThoughtJar.
+coverWidth: 1280
+coverHeight: 1200
+coverCaption: Live app, December 8, 2026. The recorder and weekly shelf, with the library filtered to the existing ThoughtJar demo memo.
+role: Product direction, agent-led implementation, and hands-on iPhone testing
+stack:
+  - React
+  - TypeScript
+  - tRPC
+  - Vite
+  - Edge worker
+  - Harakumo auth, database, and storage
+  - OpenAI
+scope: Voice capture, transcription, memo reuse, and a conversational assistant grounded in the memo library.
+links:
+  live: https://thoughtjar.app
+  source: https://github.com/prophen/voice-memo
+  demo: https://youtu.be/Rqa5wM2QVRs
+---
+
+## Where I started
+
+I started with a voice memo app and a plan to build it on Harakumo. Getting it into a shape I wanted to use meant discovering a tool I had missed, changing the production architecture, debugging recordings, and repeatedly revisiting the design.
+
+Thoughtjar records a thought, transcribes it, and gives it a title, summary, tags, and a quote pulled from what you actually said. You can turn a memo into a to-do list, an X post, or a blog outline. Pip, its firefly assistant, answers typed or spoken questions about your memos with supporting quotes.
+
+<VideoEmbed videoId="Rqa5wM2QVRs" caption="Thoughtjar app demo: a walkthrough of the voice memo app." />
+
+[Watch the app demo on YouTube](https://youtu.be/Rqa5wM2QVRs).
+
+<WorkflowSteps>
+  <Step title="Catch a thought">Record a voice memo and save the audio to private storage.</Step>
+  <Step title="Find the useful parts">Read the transcript, title, summary, tags, and a quote drawn from the recording.</Step>
+  <Step title="Put it to work">Turn a memo into a to-do list, an X post, or a blog outline. Ask Pip typed or spoken questions about the library, with supporting quotes.</Step>
+</WorkflowSteps>
+
+<ProductImage src="/case-studies/thoughtjar/memo-detail-live.png" alt="Demo Recording of ThoughtJar in Night Jar dark mode, showing original audio, summary, a highlighted quote, and a saved X post draft." caption="Live app, December 8, 2026. An existing 13-second demo memo, its summary and quote, and the X post draft saved with it." width="1280" height="1240" />
+
+## I started without the MCP server
+
+I had a plan before I even signed up for Harakumo. It directed me to create the database and storage services manually in the dashboard, so that is what I did. The first version had one account, with a hard-coded login key stored in environment variables.
+
+I had looked at the MCP connection instructions and glazed over them because I didn't see Codex named specifically. I was moving too fast: I already had experience connecting Codex to an MCP server with just its URL.
+
+Once I realized I could connect it, I wanted to experience building that way. I expanded the app to include sign-in and email, told my coding agent to add them using MCP, and it handled the implementation. I set the direction and chose the next features; the agent carried out the integration. The [account release notes](https://github.com/prophen/voice-memo/blob/f422ab59dd00bf414eff712955032fa1832b8fa0/docs/CHANGELOG.md#accounts-and-email) record the move from a shared passcode to individual accounts and memo email delivery.
+
+## The app worked, but the server went to sleep
+
+The first version used Next.js, scaffolded with create-t3-app. Harakumo provided the database and private audio storage, with accounts added as the app developed. OpenAI handled transcription and generated text.
+
+The initial deployment packaged a precompiled Next.js app so the small hosting container did not have to compile it on startup. That addressed the build, but there was another problem: the server container slept after five idle minutes. The next visitor saw a starting page while it woke up.
+
+For a voice memo app, that delay sits directly in the capture flow. You open the app because you have something to say, then wait for the app to become available.
+
+I moved production to a static React frontend built with Vite, backed by a same-origin edge worker. The frontend could be served without waking the old server container. The worker still handled authenticated requests, audio, and AI calls.
+
+Thoughtjar still has accounts, private data, and server-side work. What changed was how the interface and API were delivered.
+
+The migration reused the React components and shared backend logic. The database, storage, auth resources, and session cookies carried over. I also kept the Next.js runtime as a fallback, so reversing the hosting decision would not require rebuilding the app or moving its data again.
+
+## A failed recording could mean several different things
+
+One of the most useful debugging lessons came from looking closely at recordings that appeared to have failed.
+
+The project notes record a six-second memo that decoded to digital silence. The transcription service returned an empty transcript. A separate sixteen-second upload had no object in storage. Those were different failures, even if both looked like “my memo didn't work” from the interface.
+
+A generated-speech check made it through storage, transcription, summary generation, and the three draft formats. That gave us evidence that the configured pipeline could work. It did not explain every browser failure, and it did not justify changing the model or replacing credentials.
+
+The fixes made the recording states more explicit: whether audio had uploaded, whether processing had succeeded, and whether speech was detected. Microphone guidance and error messages became part of the work too.
+
+Playback exposed another problem. Some WebM recordings lacked duration metadata. Thoughtjar added duration information to new recordings and repaired older files locally for playback, preserving the originals. Then iPhone Safari exposed a gap in the repair path: it could reject the file before the metadata event that triggered the repair. The player needed to try a repaired copy on a load error as well.
+
+“Record, save, play” sounds like one feature. Building it meant following the audio through capture, upload, processing, and browser playback, and keeping the interface honest about where something had stopped.
+
+## Finding a design that belonged to the app
+
+The early interface used cream, sage, a rust accent, an italic serif headline, rounded cards, and reassuring copy. The design notes called out how generic that combination felt. The waveform was decorative, and the recorder competed with the headline for attention.
+
+I explored three directions: a recording take sheet, a transcript-focused layout, and a radio-inspired interface. The take-sheet direction made the recording state and memo library more concrete. Later, the Thoughtjar identity gave the app a different visual center: an amber jar and a glowing firefly.
+
+The chosen theme paired a warm light mode, Porch Light, with a purple dark mode, Night Jar. The design brief specified typography, contrast, focus states, reduced motion, and recording states alongside the colors and artwork.
+
+The jar also kept changing. Its waveform became a real microphone level display. Later, each memo recorded during the week became a firefly in the jar, with newer memos glowing brighter. Past weeks became a shelf of jars that filter the memo library.
+
+That introduced another round of simplification. The shelf moved out of the recorder and into the memo log. The recording view lost its animated fill and kept the live waveform. The metaphor became more useful as the screen became less crowded.
+
+Small revisions mattered too: increasing the logo size, adjusting the jar walls, fixing the mobile layout, and adding a persistent light/dark toggle. The visual identity emerged through those revisions.
+
+## Pip needed more than a personality
+
+The firefly became Pip, an assistant with a chat sheet, spoken responses, and live voice conversation. That made the mascot part of how someone uses their memo library.
+
+<VideoEmbed videoId="SKtK-VdL9cM" caption="Pip demo: Thoughtjar’s firefly assistant in use." />
+
+[Watch the Pip demo on YouTube](https://youtu.be/SKtK-VdL9cM).
+
+Testing on my iPhone exposed a problem with its instructions. Pip started answering from general knowledge instead of staying with my memos. Its prompt said to delegate memo questions, but did not make its overall scope specific enough.
+
+The [prompt change](https://github.com/prophen/voice-memo/commit/2b9b17570121d192aaf81ee7884155300761b15b) limited Pip to memo topics, required a backend lookup before speaking memo facts, and told it to redirect off-topic questions. I retested it on my iPhone, and it stayed focused on my memos.
+
+Asking “What was my last memo about?” could surface an older memo because retrieval prioritized topical relevance. The fix gave the answering pipeline explicit recency information and ensured the newest memo was available as evidence for that question.
+
+Deleting a memo raised a related issue: the conversation could still contain information from it. Deletion now resets Pip's conversation, closes an active voice session, and prevents pending answers from the previous conversation from resurfacing. A separate cache fix removes deleted memos from cached library views.
+
+<ProductImage src="/case-studies/thoughtjar/pip-live.png" alt="Pip's chat sheet beside the demo memo, answering a typed question about that recording and displaying one source card with the supporting transcript quote." caption="Live app, December 8, 2026. Asked what I said in the demo recording, Pip returned the memo's words and a source card. This capture shows a typed conversation." width="1280" height="900" />
+
+The answering pipeline validates supporting quotes against memo text and checks that cited source IDs belong to the retrieved evidence. Its voice and animation matter, but so does whether “last” means last and whether a deleted memo stays out of the next conversation.
+
+## What the evidence says
+
+I tested recording, saving, and playback on my iPhone. That hands-on testing also exposed Pip's general-knowledge answers. After its prompt was tightened, I retested it and it stayed focused on my memos.
+
+The screenshots were captured from the live app on December 8, 2026, using an existing demo memo. A typed question to Pip returned that memo’s words with a supporting source card.
+
+The repository review and local checks below use revision `f422ab5`. They separate the recorded production diagnosis, the implemented fix, and tests run for this case study.
+
+<Verification>
+  <Evidence title="Recording diagnosis" status="verified" href="https://github.com/prophen/voice-memo/blob/f422ab59dd00bf414eff712955032fa1832b8fa0/docs/DECISIONS.md" result="The November 30 project record distinguishes silent audio from a missing upload and documents a successful generated-speech check.">The recorded check exercised real storage, transcription, summary generation, and all three draft formats. This is a review of that diagnostic record; the production check was not repeated for this case study.</Evidence>
+  <Evidence title="Pip's scope correction" status="verified" href="https://github.com/prophen/voice-memo/commit/2b9b17570121d192aaf81ee7884155300761b15b" result="The live voice prompt explicitly limits Pip to memo questions and requires a backend result before it speaks memo facts.">A regression test checks that these instructions are sent. My iPhone retest separately confirmed that Pip stayed focused on my memos in that session.</Evidence>
+  <Evidence title="Automated regression checks" status="verified" href="https://github.com/prophen/voice-memo/tree/f422ab59dd00bf414eff712955032fa1832b8fa0/tests" result="All 105 tests across 15 files passed during this review.">Coverage includes account ownership, exact supporting quotes, latest-memo retrieval, deleted-memo state, audio byte ranges, and live-session request handling. Model responses and external services are mocked.</Evidence>
+  <Evidence title="Packaged edge runtime" status="verified" href="https://github.com/prophen/voice-memo/blob/f422ab59dd00bf414eff712955032fa1832b8fa0/scripts/edge/smoke.mjs" result="A fresh edge build passed the packaged workerd integration suite.">The built worker exercised authentication, memo upload and processing, playback ranges, drafts, email requests, sharing, cited answers, and deletion against simulated providers. No real email, account, or data was changed.</Evidence>
+</Verification>
+
+The iPhone results describe my own sessions. Automated checks establish behavior with controlled inputs; they do not establish microphone quality on every device, real email delivery, production runtime limits, or that every future Pip answer will remain on topic.
+
+## What this version represents
+
+Thoughtjar now has a static frontend and edge API, a distinct visual identity, and a memo workflow that extends from recording to retrieval and reuse. Harakumo supplies the hosting and data services underneath it.
+
+<ResultsOrLearnings>
+Building Thoughtjar made me look at the connections between decisions. Hosting affected how quickly I could capture a thought. Audio handling affected whether a recording felt trustworthy. The visual metaphor affected how I organized the library. Adding a conversational assistant meant revisiting recency and deletion.
+</ResultsOrLearnings>
