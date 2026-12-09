@@ -1,0 +1,119 @@
+---
+slug: chromatic-visual-review
+project: Chromatic on two sites
+title: Making a screenshot mean what it says
+summary: I added Chromatic visual review to two of my sites, one built on Storybook and one on Playwright, and learned that most of the work was proving each snapshot showed the right thing.
+draft: true
+order: 2
+cover: /case-studies/chromatic-visual-review/hire-nikema-hero-snapshot.png
+coverAlt: Chromatic snapshot of the Hire Nikema hero, with the headline, intro, booking buttons, and a pixel-art handheld game console showing a room and a "Welcome to NIKEMA's room!" dialog.
+coverWidth: 2336
+coverHeight: 1836
+coverCaption: Chromatic build 75 on main, November 25, 2026. The Hero story at 1200 pixels, captured with the game's animations frozen.
+role: Product owner and visual reviewer, with agent-led implementation
+stack:
+  - Chromatic
+  - Storybook 10
+  - Playwright
+  - Vitest
+  - GitHub Actions
+  - Astro
+  - React
+  - Vite
+timeline: November 18 – December 4, 2026
+scope: Visual regression review for the Hire Nikema portfolio and the Impossible Hires landing page and intake forms. Not production monitoring, and not a replacement for functional tests.
+links:
+  source: https://github.com/prophen/hire-nikema
+---
+
+## Where I started
+
+I build most of my projects by directing coding agents, and I often review the results on my phone. A passing test suite told me the code worked. It didn't tell me whether the page still looked the way I'd approved. I wanted a place where every UI change showed up as a picture I could accept or reject before it merged.
+
+I added Chromatic to two projects that sit at opposite ends of the setup spectrum:
+
+- **Hire Nikema**, my job-search page for developer relations roles. It's an Astro site with React components, and it already had Storybook stories. That made Chromatic the obvious fit.
+- **Impossible Hires**, a hiring product built with Vite and React. It had a large Playwright suite and no Storybook. Adding Storybook just to get screenshots would have meant writing and maintaining a second copy of the UI.
+
+The two setups taught different lessons. On Hire Nikema, the hard part was making stories stable and complete. On Impossible Hires, the hard part was making sure each snapshot showed what its label claimed.
+
+## Following the workflow
+
+<WorkflowSteps>
+  <Step title="An agent opens a pull request">Every pull request and every push to main runs a Chromatic job in GitHub Actions next to the type check, build, and tests.</Step>
+  <Step title="Chromatic captures the UI">On Hire Nikema, Chromatic builds Storybook and snapshots every story. On Impossible Hires, a dedicated Playwright suite captures the landing page and both draft forms at 1440, 390, and 320 pixels wide.</Step>
+  <Step title="I review the changes">New or changed snapshots wait in Chromatic until I accept or deny them. The first build of each project needed every baseline accepted by hand.</Step>
+  <Step title="The review gates the merge">On Impossible Hires, unreviewed changes fail the check. Nothing is accepted automatically, including the very first baselines.</Step>
+</WorkflowSteps>
+
+## Under the surface
+
+### Hire Nikema: stories as the source of truth
+
+Storybook 10 runs with the accessibility, Vitest, docs, and MCP addons. `npm test` runs every story as a test in headless Chromium, including interaction tests, and the accessibility addon is set to fail on violations rather than warn. The same stories go to Chromatic for visual review. The CI job checks out full git history so Chromatic can find the right baselines, and it skips fork pull requests because they don't receive the project token.
+
+The site's hero is a small pixel-art game with a wandering cat, a typewriter dialog, and a blinking clock. All of that motion made snapshots flaky, so I added a `frozen` prop that holds every animation still for visual tests. The game's code path stays the same; only the timing is pinned.
+
+<ProductImage src="/case-studies/chromatic-visual-review/hire-nikema-frozen-game.png" alt="Chromatic snapshot of the pixel-art game console: a room with a bookshelf, computer, TV, red phone and the player character, with the full welcome message already typed out in the dialog box." caption="Chromatic build 75, GameConsole Default story. The frozen prop shows the whole dialog line at once and holds the room still, so each build captures the same frame." width="2336" height="1540" />
+
+### Impossible Hires: Chromatic without Storybook
+
+Chromatic's Playwright integration records DOM archives during ordinary Playwright tests and replays them in the cloud. The suite runs against a fresh local production build with analytics and live form submission switched off, reduced motion on, and fonts fully loaded before capture. It never points at the live site or touches real records.
+
+Two problems surfaced during review that the tests alone didn't catch.
+
+**The modal vanished in replay.** The intake forms use the browser's native `<dialog>` element. The DOM archive kept the dialog's markup but lost the browser's top layer, so in Chromatic the form rendered underneath the footer with no backdrop. I denied all six form snapshots. The fix was to stop asking the archive to recreate the modal. The test now checks that the dialog really is modal and fits in the viewport, then captures the browser's own pixels and hands that image to Chromatic.
+
+<ProductImage src="/case-studies/chromatic-visual-review/denied-modal-replay.png" alt="Chromatic snapshot of the talent draft form at phone width. The form appears below the site footer instead of over the page, with no dimmed backdrop, and its fields spill out past the bottom of the dialog's border." caption="Chromatic build 4, talent draft form at 390 pixels. I denied this snapshot. The replay put the dialog below the footer, dropped the backdrop, and let the fields overflow the dialog box." width="780" height="2550" />
+
+**One screenshot wasn't the whole form.** A viewport-sized image showed only the top of each form. The test now scrolls the dialog from top to bottom in steps that overlap by 25%, so a label cut off in one frame appears in the next. It also checks that the final button is actually reachable. Nine test cases now produce 19 review images.
+
+<ProductImage src="/case-studies/chromatic-visual-review/accepted-form-scroll.png" alt="Three phone-width snapshots of the same talent draft form side by side: the top with the name and email fields, a middle frame starting at the example link field, and the bottom ending with the Preview my draft button. Each frame shows the dimmed page behind the dialog." caption="Chromatic build 7, talent draft form at 390 pixels: form top, continuation, and bottom. I accepted these. Each frame overlaps the last, and the final frame shows the submit button." width="2500" height="1768" />
+
+## Decisions and tradeoffs
+
+<Decision title="Use Chromatic's Playwright integration instead of adding Storybook" why="Impossible Hires already had a large Playwright suite. A parallel Storybook would have been a second UI to keep in sync." tradeoff="Native dialogs don't survive DOM replay, so the form baselines are images. Chromatic can't re-render their layout or inspect them for accessibility.">
+The landing page is still captured as a DOM archive. Only the modal forms are images, and the functional Playwright suites still test their real controls, focus, and keyboard behavior. The repository's Chromatic notes record this limit plainly.
+</Decision>
+
+<Decision title="Guard the labels before uploading" why="During review I found a narrow mobile form under a 1440 × 1000 label. Shared story IDs let one viewport's settings select another viewport's capture." tradeoff="Another script to maintain, and it fails the build on a mismatch that a person might otherwise wave through.">
+Each viewport now gets its own story. A check script runs before upload and compares the story title, viewport setting, archive filename, image size, and the PNG header dimensions. It also confirms all three widths are present and every archive is used. A deliberately mislabeled story was rejected when we tested the check.
+</Decision>
+
+<Decision title="Keep the review gate strict" why="A visual check that passes on its own isn't a review." tradeoff="Every first run, and every recovery after a lost baseline, means accepting snapshots by hand.">
+Impossible Hires runs Chromatic with `exitZeroOnChanges: false`, so unreviewed changes fail the check. When the project token is missing, the workflow writes a notice that the cloud comparison did not run, so a green check without the token isn't mistaken for a passed visual review. Hire Nikema is looser. Its CLI exits zero on changes, and the Chromatic status on the pull request is the gate.
+</Decision>
+
+<Decision title="Use merge commits to recover baselines after squash merges" why="After squash merges, Chromatic asked me to re-approve all 19 baselines even though nothing visual had changed." tradeoff="Some pull requests need a normal merge commit instead of the squash merges I use everywhere else.">
+Following Chromatic's baseline recovery guidance, a recovery pull request merges the previously accepted commit back into history without changing any files. This happened twice, in late November and again on December 2.
+</Decision>
+
+<Decision title="Make branded company pages part of review" why="I noticed the Twilio page never showed up in my Chromatic reviews. When I asked the agent about it, it found the stories weren't setting the theme on the page's body tag, so the company theme never appeared." tradeoff="Every new company page needs its own set of stories, mocked network responses, and mobile and desktop coverage.">
+The page applies its theme through an attribute on `body`, which a component prop alone doesn't set. The Twilio stories now set and clean up that theme, cover the hero, game, fit check, and AI guide, and replace every network call with a local fake so review never calls a live AI service. The project's agent instructions now require the same for every future company page.
+</Decision>
+
+<ImageGallery>
+  <ProductImage src="/case-studies/chromatic-visual-review/twilio-hero-snapshot.png" alt="Chromatic snapshot of the Twilio company page hero on a light blue-gray background. The headline reads Hello, Twilio. Let's build a conversation. A yellow For Twilio note sits under it, and a red version of the handheld game console shows the room with a Hi, Twilio! dialog." caption="Chromatic build 77, Twilio Hero Desktop story at 1280 pixels. The company theme is applied through the page body, as on the live page." width="2496" height="1820" />
+  <ProductImage src="/case-studies/chromatic-visual-review/twilio-chat-snapshot.png" alt="Chromatic snapshot of the Ask Nikema's AI guide panel in the Twilio theme, with Chat and Voice tabs, two sample questions, a visitor question asking what Nikema has built with AI, and the guide's answer about Twilio Voice, ConversationRelay, and Talk to the Book." caption="Chromatic build 77, Twilio Chat story at 1280 pixels. The answer comes from a mocked response inside the story, so review never calls a live AI service." width="2496" height="1910" />
+</ImageGallery>
+
+## What the evidence says
+
+<Verification>
+  <Evidence title="Impossible Hires pull request #109" status="verified" href="https://github.com/prophen/case-studies/blob/main/docs/chromatic-visual-review-sources.md#impossible-hires-pr-109" result="Checked December 8, 2026: merged November 27 with 22 of 22 checks passing. Chromatic build 7 shows 19 of 19 snapshots accepted, and build 8 on the merged head shows 19 of 19 unchanged.">Impossible Hires is a private repository, so the linked notes summarize the pull request and builds that were checked.</Evidence>
+  <Evidence title="Review corrections on Impossible Hires" status="verified" href="https://github.com/prophen/case-studies/blob/main/docs/chromatic-visual-review-sources.md#review-corrections" result="Build 4: all 6 form snapshots denied and the 3 landing snapshots accepted. Build 6 grew to 19 snapshots after the scroll-capture fix. Build 7: all 19 accepted.">The below-the-fold and viewport-label findings for builds 5 and 6 come from the project's own notes; those builds were left pending rather than denied. The deliberately mislabeled story test is also reported only in those notes.</Evidence>
+  <Evidence title="Baseline ancestry recovery" status="verified" href="https://github.com/prophen/case-studies/blob/main/docs/chromatic-visual-review-sources.md#baseline-ancestry-recovery" result="Build 14 re-requested all 19 baselines after squash merges and build 67 re-requested 3. Recovery PRs #112 and #141 were merged as normal two-parent merge commits.">Both recoveries changed history only, not files.</Evidence>
+  <Evidence title="Verification timeout" status="verified" href="https://github.com/prophen/case-studies/blob/main/docs/chromatic-visual-review-sources.md#verification-timeout" result="The fix (e6f1358) is on main and its own workflow run succeeded. From then through December 8, 2026: 29 successful Chromatic runs, 1 cancelled, 0 failed.">On December 4, two builds uploaded but hit the CLI's three-minute verification limit. The wait was raised to ten minutes without loosening the gate. Both builds later show PASSED in Chromatic.</Evidence>
+  <Evidence title="Twilio stories in visual review" status="verified" href="https://github.com/prophen/case-studies/blob/main/docs/chromatic-visual-review-sources.md#twilio-stories-in-visual-review" result="Checked through the Chromatic API on December 8, 2026: build 77 on main (commit 6503af0) has 33 stories and 43 snapshots, including 15 Twilio snapshots at 1280 and 390 pixels. All 43 are accepted.">The Twilio stories reached main with PR #26. Earlier builds, including build 75, had no company stories.</Evidence>
+  <Evidence title="Hire Nikema setup" status="verified" href="https://github.com/prophen/hire-nikema/commit/68651063b928aa99af3f5d850ca772d57f498e0c" result="All four commits checked on GitHub on December 8, 2026 and confirmed on main: 7c0b79d (Nov 19), a3f6e9a, 6865106 and 86f7a0b (Nov 21). The linked commit pins the actions to SHAs, limits the token to read-only, and skips Chromatic for fork pull requests.">Commits 7c0b79d (Vitest story tests and Chromatic config), a3f6e9a and 6865106 (CI workflow, pinned actions, fork handling), and 86f7a0b (frozen animations for stable snapshots).</Evidence>
+</Verification>
+
+## What I learned
+
+<ResultsOrLearnings>
+A visual review tool shows you a picture, but it can't tell you whether the picture is the right one. The bugs I caught in review were mostly in the capture itself: a modal that didn't replay, a form cut off at the fold, mobile pixels under a desktop label. Each fix turned something I noticed by eye into a check that runs before upload.
+
+The setup cost was the easy part. Most of the work came after: freezing animations, mocking AI calls, covering every branded theme, and recovering baselines that squash merges threw away. Chromatic didn't replace my judgment. It gave me one place to apply it before anything shipped.
+
+Open questions: the form images can't be checked for accessibility in the cloud, and how far squash merges can be trusted to keep baselines is still unproven.
+</ResultsOrLearnings>
