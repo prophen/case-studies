@@ -57,7 +57,7 @@ describe('Content safety and publication boundaries', () => {
     const studies = readStudies();
     const published = visibleStudies(studies, 'production');
     expect(published.map(study => study.slug)).toEqual([
-      'thoughtjar', 'motionbrief', 'hermes-hub', 'social-content-agent',
+      'chromatic-visual-review', 'thoughtjar', 'motionbrief', 'hermes-hub', 'social-content-agent',
       'jev-screening-evaluation', 'cbs-fact-post-generator',
     ]);
     expect(published.every(study => study.evidenceReviewed && study.cover)).toBe(true);

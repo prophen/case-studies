@@ -30,7 +30,7 @@ See [the authoring guide](docs/authoring-case-studies.md) and `content/templates
 
 ## Publication status
 
-Six studies are published and evidence-reviewed: Thoughtjar, MotionBrief, Hermes Hub, Social Content Agent, Jev Screening Evaluation, and CBS Fact Post Generator. Provenance and verification notes live in [docs/](docs/): [Social Content Agent](docs/social-content-agent-sources.md), [MotionBrief](docs/motionbrief-sources.md), [Thoughtjar](docs/thoughtjar-sources.md), and [implementation verification](docs/verification.md).
+Seven studies are published and evidence-reviewed: Chromatic Visual Review, Thoughtjar, MotionBrief, Hermes Hub, Social Content Agent, Jev Screening Evaluation, and CBS Fact Post Generator. Provenance and verification notes live in [docs/](docs/): [Chromatic Visual Review](docs/chromatic-visual-review-sources.md), [Social Content Agent](docs/social-content-agent-sources.md), [MotionBrief](docs/motionbrief-sources.md), [Thoughtjar](docs/thoughtjar-sources.md), and [implementation verification](docs/verification.md).
 
 Drafts render only in development. Production returns 404 for their URLs and excludes them from the homepage and sitemap. Publication requires reviewed evidence and a real cover. The confirmed production canonical origin is `https://work.nikema.dev`, used by default for canonical links, the sitemap, and the production robots sitemap URL. `SITE_URL` can explicitly override it if the owner changes domains. Local development requests no indexing.
 

@@ -9,6 +9,8 @@ The narrative is in [the Chromatic study](../content/case-studies/chromatic-visu
 - **Chromatic** results were read through the Chromatic API as the project owner. Build pages require Chromatic access. Build and snapshot counts are recorded here.
 - All checks were run on December 8, 2026 (Pacific). Times below are UTC unless noted.
 
+The owner approved the study for publication on December 9, 2026, first in the homepage order. It is now `draft: false` with `evidenceReviewed: true`.
+
 ## Impossible Hires PR #109
 
 Chromatic visual capture suite and CI, merged November 27, 2026 (merge commit `e1e6f2f`, head `2a44e8c`).
