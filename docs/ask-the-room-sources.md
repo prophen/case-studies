@@ -4,7 +4,7 @@ The narrative is in [the Ask the Room study](../content/case-studies/ask-the-roo
 
 ## Status
 
-Draft (`draft: true`, `evidenceReviewed: false`). Nikema has not yet reviewed the claims, wording, title or images.
+Draft (`draft: true`, `evidenceReviewed: false`). On December 12, 2026 Nikema confirmed the title and the "What I learned" section. The remaining claims and the images are still awaiting her review.
 
 ## What was checked, December 12, 2026 (Pacific)
 
@@ -24,4 +24,3 @@ None of the images contain credentials or private personal data.
 
 - The repository records the implementation agent (Codex harness in T3 Code, gpt-6-astra, medium effort) only for the first slice and the reuse issue.
 - The resolved Convex MCP version and the model behind the video's design pass are not recorded.
-- The "What I learned" statements are drafts drawn from the record. Nikema has to confirm them.
