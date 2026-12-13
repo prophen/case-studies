@@ -1,0 +1,138 @@
+---
+slug: ask-the-room
+project: Ask the Room
+title: Where my coding agent got stuck on Convex, and why most of it wasn't Convex
+summary: I built a live talk Q&A app on Convex with a coding agent and logged every meaningful snag in a reusable Convex component. Of 34 findings, two pointed at Convex's agent instructions. Both were installed skills that contradicted the version-matched docs.
+draft: false
+evidenceReviewed: true
+order: 1
+cover: /case-studies/ask-the-room/hero-audience-speaker-vote.png
+coverAlt: Audience view on the left and signed-in speaker view on the right. After one upvote, the question "What happens when voting changes the order?" is at the top of both lists with 1 vote.
+coverWidth: 1920
+coverHeight: 1080
+coverCaption: One upvote moved a question to the top of both lists without a refresh. Frame at 0:48 from the walkthrough, recorded on production in a dedicated demo talk. The blue margin notes are video annotations.
+role: Product owner and reviewer, with agent-led implementation
+stack:
+  - Convex 1.51.2
+  - Convex Auth 2.1
+  - Convex static hosting
+  - React 19
+  - Vite
+  - convex-test
+  - Vitest
+  - Storybook
+  - Chromatic
+timeline: December 10 – 12, 2026
+projectStatus: Deployed
+scope: A small live Q&A app with a public, reviewable build log. Not a production load test, a security audit or a controlled experiment.
+links:
+  live: https://beaming-pika-848.convex.site
+  source: https://github.com/prophen/ask-the-room
+  demo: https://youtu.be/PrWpuk5rGHA
+---
+
+## Where I started
+
+In September 2026 I built [Bill Buster](https://github.com/prophen/bill-buster) for the Convex All Gas Hackathon. I built it fast and kept a running [hackathon log](https://github.com/prophen/bill-buster/blob/main/hackathon.md) of the friction. This time I wanted to go slowly on the current Convex, with logging built in from the first hour. That meant a log a reviewer could filter and challenge, not just notes in a markdown file.
+
+The brief was deliberately small. The audience submits and upvotes questions for a talk, the speaker marks them answered or hides them, and everyone sees the changes live. The [plan](https://github.com/prophen/ask-the-room/blob/main/docs/demo-plan.md) said the app was not the point. The log was: where did the agent get stuck, did the docs answer it, and what would I change?
+
+<Callout title="About this account">
+I reviewed and approved this account on December 12, 2026. Counts come from the production build log as read on December 12, 2026, which matched the repository's committed export exactly. Implementation of every issue used the Codex harness in T3 Code with gpt-6-astra at medium reasoning effort. Claude Opus 5.5 produced the design studies, did the design pass on the walkthrough video and drafted this write-up from the repository and the live log. The walkthrough narration uses my ElevenLabs voice clone.
+</Callout>
+
+<VideoEmbed videoId="PrWpuk5rGHA" caption="Walkthrough (2:25): live questions and votes, then the build log and the conflicting pagination instructions. Captions and a transcript are in the repository." />
+
+## Following the workflow
+
+<WorkflowSteps>
+  <Step title="Brief the agent">I gave it the plan with a one-line prompt, saved verbatim in the repository. Before writing code it ran `npx convex ai-files install`, which installs a managed AGENTS.md section and Convex skills. The agent also registered the Convex MCP server, almost certainly version 1.51.2: the version wasn't logged, but it was the newest release throughout the build.</Step>
+  <Step title="It builds">The work was split into GitHub issues: schema, talk creation, audience, voting, speaker controls, scheduled closure, acceptance, reuse and release. Work landed through pull requests with CI checks.</Step>
+  <Step title="It hits a snag and logs it first">The project's AGENTS.md asks the agent to record errors, surprises and wrong first attempts before correcting them. Entries start unreviewed.</Step>
+  <Step title="It writes a review packet">What happened, the evidence, a proposed interpretation and what is still uncertain. The cause is a proposal, not a verdict.</Step>
+  <Step title="I review it">I choose "This is clear and fair," "Explain this more," or "Leave it unresolved." Only the first marks an entry reviewed. Reviewing means I understand the account and consider it fair to publish. It does not mean I independently audited Convex.</Step>
+  <Step title="We fix it or work around it">The agent records the observed resolution after validating the fix. Changing a resolution or packet clears the earlier approval.</Step>
+</WorkflowSteps>
+
+## Under the surface
+
+### The app
+
+Talks, questions and votes are ordinary Convex tables with validators. The question list is a paginated reactive query over a talk/status/vote-count index, read in descending order. There is no polling code anywhere. Every mutation checks authorization on the server: the speaker must hold an active Convex Auth session and own that talk. Closing intake stops new questions, but reading and voting stay open. An optional scheduled closure uses the Convex scheduler with a revision guard so a stale job cannot close a reopened talk.
+
+<ProductImage src="/case-studies/ask-the-room/answered-both-views.png" alt="Audience view on the left now lists the answered question under Answered, while the speaker view on the right has moved on to the next top question." caption="After the speaker marks a question answered, the audience sees it under Answered. Frame at 0:57 from the walkthrough." width="1920" height="1080" />
+
+### The log as a component
+
+The build log is a local Convex component installed with `app.use(buildLog)`. It owns its tables: entries, review history and per-cause counters. The app reaches them only through the component's API.
+
+The boundary does the security work. Component functions can't be called from the browser, so the add function can be public inside the component. The CLI can call it, but visitors cannot. The app exposes read-only list, count and history queries. Its only write is the owner's review response, which checks the signed-in user's owner flag first. New accounts start without that flag, and only an internal administrator mutation can set it.
+
+To check that the component is really reusable, I had the agent copy it into a minimal second app on an isolated local backend. Host and component code regenerated cleanly, and a live smoke test passed pagination, counters, every review decision, stale revisions and history. I did not publish it as an npm package.
+
+### Why cause exists, and why it's provisional
+
+Each entry carries a cause: docs gap, unclear docs, outdated docs, agent ignored docs, product bug, missing feature, my prompt, tooling or environment, or other. That field asks the question this study is about. Does this need a clearer explanation, a product change, or neither? The agent proposes a cause and I decide whether the account is fair. The public tally shows both the proposed and the reviewed counts.
+
+## Decisions and tradeoffs
+
+<Decision title="A component for the log, not a plain table" why="I wanted to reuse the log in my next Convex project, packaged the way Convex's own components are. The boundary also made read-only visitors a property of the architecture, not of a check I might forget." tradeoff="Component boundaries were less familiar territory for the agent. IDs become strings when they cross the boundary, and the installed skills disagreed with the version-matched docs about pagination and IDs.">
+Reuse was verified in a second app on a local backend. One schema finding came straight from the boundary: a shared validator carried a component-local ID type into the host. Typecheck caught it. The fix kept IDs typed inside the component and used strings in its return validator. That finding is unreviewed.
+</Decision>
+
+<Decision title="A denormalized vote count, with a burst test" why="The ranking index needs the count on the question document. Updating it in the same transaction as the vote row keeps ranking cheap and reactive, without reading every vote to sort the list." tradeoff="Many people voting on one question all write to one document, which can cause transaction conflicts and retries. A sharded counter spreads writes but can't feed the ranking index directly.">
+On a development deployment, 12 simultaneous clients with distinct browser IDs all succeeded in 655 ms. Twelve more simultaneous toggles from one shared ID also all succeeded, in 749 ms. The final count of 12 matched 12 stored vote rows, with no duplicate voters. A real Convex client showed the optimistic count go 3, 4, 3 when the server rejected a deliberately invalid vote. This was a 12-request dev burst, not a load test, and HTTP responses don't expose how many internal retries happened.
+</Decision>
+
+<Decision title="Per-browser audience IDs instead of sign-in" why="Asking an audience to create accounts kills participation. The plan found no anonymous sign-in in Convex Auth's documented methods, so each browser profile stores a random ID." tradeoff="Tabs in one profile share an ID, and clearing or forging the ID allows extra votes. This is demo identity, not a ballot. I didn't recheck whether anonymous auth exists.">
+A code review found a first-open race in which two tabs could create different IDs. It was logged, then fixed with Web Locks where supported, and submissions now reread the stored ID. In a live check, a question appeared in a second browser context 193 ms after submission, and 188 ms on a repeat run. Browsers without Web Locks have no strict guarantee.
+</Decision>
+
+<Decision title="Review packets with three responses, and history that can't be overwritten" why="An agent that classifies its own failures needs a check that isn't the agent. Plain-language packets let me judge fairness without being a Convex expert." tradeoff="It's slower, and most entries are still unreviewed. Nine of 34 real findings are reviewed, so the tally is mostly proposals.">
+The first design stored only the current response. When I changed one response from "Explain this more" to "clear and fair," my earlier request and its note disappeared. I asked why, and that finding is logged as mine. Review history is now append-only, and the lost request was recovered from a captured query and labeled as recovered. Packet edits increment a revision, so a stale browser tab can't approve changed content.
+</Decision>
+
+<Decision title="A live log plus a committed export" why="A deployment can go away, but a repository lasts. The export reconciles each entry's original input with later corrections." tradeoff="The export is a sequential snapshot, not an atomic backup. Production is authoritative, and development data was never imported over it.">
+One entry was originally classified as agent ignored docs and is now other, with the reason recorded: nothing showed the agent read and disregarded a clear instruction. On December 12, the production log matched the committed export exactly: 35 records, the same counts and the same 11 history events.
+</Decision>
+
+<ProductImage src="/case-studies/ask-the-room/build-log-tally.png" alt="The public build log. Its tally shows 35 entries: Other 28 with 7 reviewed, Tools and environment 5 with 1 reviewed, Unclear docs 1 with 0 reviewed, and Outdated docs 1 with 1 reviewed." caption="The public build log, signed out, December 12, 2026. One box per entry; blue boxes have been reviewed. The 35 include one synthetic permissions-test record." width="1440" height="1000" />
+
+## What the evidence says
+
+Of 35 records, one is a synthetic authorization fixture labeled "not a finding." Among the 34 real findings, the proposed causes are: other 27 (7 reviewed), tooling or environment 5 (1 reviewed), unclear docs 1 (unreviewed), outdated docs 1 (reviewed). Nothing was logged as a docs gap, product bug, missing feature, ignored docs or my prompt. The agent hit 29 of the findings and I hit 5. No entry records time lost.
+
+The "other" findings are mostly ordinary engineering mistakes: a vote button's accessible name, 2.34:1 contrast, daylight-saving normalization, stale success messages, Storybook fixture layouts, test-driver assumptions and release-process slips. Each packet says it isn't evidence of a Convex defect. That also exposes a gap in my cause list: it has no category for "agent implementation mistake with no docs involvement," so "other" hides the most common case.
+
+<ProductImage src="/case-studies/ask-the-room/pagination-packet.png" alt="The Component pagination guidance entry with its evidence expanded, quoting the installed skill and the Convex 1.51.2 docs, with the margin showing it was reviewed as clear and fair." caption="The one reviewed docs finding. The installed skill says built-in pagination doesn't work across a component boundary; the version-matched docs say it does. We followed the docs, and it worked." width="1440" height="1000" />
+
+<Verification>
+  <Evidence title="Build-log counts and review state" status="verified" href="https://beaming-pika-848.convex.site/build-log" result="Read through the public queries on December 12, 2026: 35 records (34 real plus one fixture), 9 real findings reviewed, no queued explanation requests, 11 review-history events. Identical to the committed export.">The tally is live and can change as I review entries.</Evidence>
+  <Evidence title="Component pagination guidance" status="verified" href="https://github.com/convex/agent-skills/issues/41" result="On December 12, 2026 the convex-create-component skill on convex/agent-skills main still said built-in pagination does not work across the component boundary, while the Convex 1.51.2 authoring docs and docs.convex.dev say it does, with one paginated call per query. A repository test covers the working path.">Tested on Convex 1.51.2 only. Which release changed the behavior is unknown. I reported it upstream as issue #41.</Evidence>
+  <Evidence title="Component ID exception" status="verified" href="https://github.com/convex/agent-skills/issues/42" result="On December 12, 2026 the convex-expert skill still said to use v.id for IDs and never v.string, while the authoring docs say every ID type in a component's API becomes a plain string.">This compares two instructions; it doesn't show the rule caused the agent's typecheck error. The finding is unreviewed. I reported it upstream as issue #42.</Evidence>
+  <Evidence title="Vote burst on development" status="verified" href="https://github.com/prophen/ask-the-room/blob/main/docs/issue-6-voting.md" result="12 concurrent distinct-ID votes in 655 ms and 12 concurrent shared-ID toggles in 749 ms, all successful. Final count 12 matched 12 stored rows with no duplicates.">Development deployment, December 10, 2026. Not a load test. Server retries were not observable.</Evidence>
+  <Evidence title="Production acceptance" status="verified" href="https://github.com/prophen/ask-the-room/blob/main/docs/issue-11-acceptance.md" result="Agent-run API checks passed for signup without owner rights, rejected anonymous and non-owner moderation and review writes, submission, voting, closure, answer, hide and session revocation.">My owner browser lifecycle and phone Q&A checks are recorded as user-reported, not agent-observed. No production VoiceOver run.</Evidence>
+  <Evidence title="Explicit table IDs example" status="unconfirmed">The skill's patch example omits the table name that Convex's own lint rule requires. We confirmed the example exists, but not that the agent read it before writing the flagged code, so it isn't claimed as a cause.</Evidence>
+</Verification>
+
+## If I owned these docs
+
+Ranked by strength of evidence. No entry records time lost, so this isn't ranked by cost.
+
+1. **Fix the pagination rule in the component skill.** Built-in pagination works with the React paginated query hook, but only one paginated call is allowed per query across app and component calls. Use `stream` from convex-helpers when you need more. High confidence on Convex 1.51.2.
+2. **Add the component-boundary exception to the expert skill's ID rule.** Use typed IDs within one app or component; IDs crossing a component boundary are strings. High confidence that the texts conflict; the effect on the agent isn't established.
+3. **Name the table in the skill's patch example.** Low confidence as a cause. It's a consistency fix only, and I haven't reported it.
+
+Not recommended as docs changes: production error redaction and per-worktree MCP deployment selection, because the docs answered both, and a TLS failure during static upload, whose cause is unknown. An auth test-environment problem is still unresolved, and nobody checked whether the testing docs cover it.
+
+## What I learned
+
+<ResultsOrLearnings>
+When the agent had two instructions that disagreed, the version-matched docs were right and the installed skill was stale. The managed AGENTS.md tells agents to prefer those docs, and in this project that rule paid off.
+
+Most snags were ordinary engineering mistakes, not Convex problems. An honest log of an agent build mostly records the agent. Asking "is this account fair?" worked better than "is this classification correct?" It let me catch an overclaimed cause without auditing Convex myself. And I'd store review history from day one: the one time I changed my mind, the original design threw the record away.
+
+This was not a controlled experiment. Before implementing, the agent read my full plan and the official AI overview and component docs, so nothing here measures an agent with only the AI files and MCP server. It wasn't a load test or a security audit, and the log is only as complete as the agent's discipline and my attention.
+
+Open questions: would an agent without my plan hit the same conflicts? How many transaction retries did the vote burst cause, and when would contention show? Does Convex Auth offer anonymous sign-in? The plan predicted the agent would write outdated Convex Auth code; no entry records it, and the log can't say whether it didn't happen or wasn't logged.
+</ResultsOrLearnings>
