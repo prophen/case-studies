@@ -20,7 +20,7 @@ Draft (`draft: true`, `evidenceReviewed: false`). On December 12, 2026 Nikema co
 
 None of the images contain credentials or private personal data. Nikema approved all four on December 12, 2026.
 
-## Gaps not filled
+## Attribution
 
-- The repository records the implementation agent (Codex harness in T3 Code, gpt-6-astra, medium effort) only for the first slice and the reuse issue.
-- The resolved Convex MCP version and the model behind the video's design pass are not recorded.
+- Nikema confirmed on December 12, 2026 that the Codex harness in T3 Code with gpt-6-astra at medium effort implemented every issue, and that Claude Opus 5.5 did the video's design pass.
+- The Convex MCP server ran as `npx -y convex@latest mcp start`, and its resolved version wasn't logged. npm shows convex 1.51.2 published 2026-12-09 and nothing newer through the build, so the study states 1.51.2 as an inference, at Nikema's direction.

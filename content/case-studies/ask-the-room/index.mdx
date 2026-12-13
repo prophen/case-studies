@@ -38,7 +38,7 @@ In September 2026 I built [Bill Buster](https://github.com/prophen/bill-buster) 
 The brief was deliberately small. The audience submits and upvotes questions for a talk, the speaker marks them answered or hides them, and everyone sees the changes live. The [plan](https://github.com/prophen/ask-the-room/blob/main/docs/demo-plan.md) said the app was not the point. The log was: where did the agent get stuck, did the docs answer it, and what would I change?
 
 <Callout title="About this account">
-This study is a draft awaiting my review. Counts come from the production build log as read on December 12, 2026, which matched the repository's committed export exactly. Implementation used the Codex harness in T3 Code with gpt-6-astra at medium reasoning effort; the repository records that model for the first slice and the reuse work. Claude Opus 5.5 produced the design studies and drafted this write-up from the repository and the live log. The walkthrough narration uses my ElevenLabs voice clone.
+This study is a draft awaiting my review. Counts come from the production build log as read on December 12, 2026, which matched the repository's committed export exactly. Implementation of every issue used the Codex harness in T3 Code with gpt-6-astra at medium reasoning effort. Claude Opus 5.5 produced the design studies, did the design pass on the walkthrough video and drafted this write-up from the repository and the live log. The walkthrough narration uses my ElevenLabs voice clone.
 </Callout>
 
 <VideoEmbed videoId="PrWpuk5rGHA" caption="Walkthrough (2:25): live questions and votes, then the build log and the conflicting pagination instructions. Captions and a transcript are in the repository." />
@@ -46,7 +46,7 @@ This study is a draft awaiting my review. Counts come from the production build 
 ## Following the workflow
 
 <WorkflowSteps>
-  <Step title="Brief the agent">I gave it the plan with a one-line prompt, saved verbatim in the repository. Before writing code it ran `npx convex ai-files install`, which installs a managed AGENTS.md section and Convex skills. The agent also registered the Convex MCP server.</Step>
+  <Step title="Brief the agent">I gave it the plan with a one-line prompt, saved verbatim in the repository. Before writing code it ran `npx convex ai-files install`, which installs a managed AGENTS.md section and Convex skills. The agent also registered the Convex MCP server, almost certainly version 1.51.2: the version wasn't logged, but it was the newest release throughout the build.</Step>
   <Step title="It builds">The work was split into GitHub issues: schema, talk creation, audience, voting, speaker controls, scheduled closure, acceptance, reuse and release. Work landed through pull requests with CI checks.</Step>
   <Step title="It hits a snag and logs it first">The project's AGENTS.md asks the agent to record errors, surprises and wrong first attempts before correcting them. Entries start unreviewed.</Step>
   <Step title="It writes a review packet">What happened, the evidence, a proposed interpretation and what is still uncertain. The cause is a proposal, not a verdict.</Step>
