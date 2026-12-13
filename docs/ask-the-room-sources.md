@@ -4,7 +4,7 @@ The narrative is in [the Ask the Room study](../content/case-studies/ask-the-roo
 
 ## Status
 
-Draft (`draft: true`, `evidenceReviewed: false`). On December 12, 2026 Nikema confirmed the title and the "What I learned" section and approved the four images. She chose not to review more build-log findings for now, so 25 real findings stay labeled unreviewed. The remaining claims still need her review before `evidenceReviewed` is set to true.
+Approved for publication (`draft: false`, `evidenceReviewed: true`). On December 12, 2026 Nikema reviewed the local preview and approved the draft, including its claims and four images. She chose not to review more build-log findings for now, so 25 real findings stay labeled unreviewed. Approval of this account does not imply that those findings were reviewed or that the project checks were rerun.
 
 ## What was checked, December 12, 2026 (Pacific)
 

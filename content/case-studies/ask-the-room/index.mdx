@@ -3,8 +3,8 @@ slug: ask-the-room
 project: Ask the Room
 title: Where my coding agent got stuck on Convex, and why most of it wasn't Convex
 summary: I built a live talk Q&A app on Convex with a coding agent and logged every meaningful snag in a reusable Convex component. Of 34 findings, two pointed at Convex's agent instructions. Both were installed skills that contradicted the version-matched docs.
-draft: true
-evidenceReviewed: false
+draft: false
+evidenceReviewed: true
 order: 1
 cover: /case-studies/ask-the-room/hero-audience-speaker-vote.png
 coverAlt: Audience view on the left and signed-in speaker view on the right. After one upvote, the question "What happens when voting changes the order?" is at the top of both lists with 1 vote.
@@ -38,7 +38,7 @@ In September 2026 I built [Bill Buster](https://github.com/prophen/bill-buster) 
 The brief was deliberately small. The audience submits and upvotes questions for a talk, the speaker marks them answered or hides them, and everyone sees the changes live. The [plan](https://github.com/prophen/ask-the-room/blob/main/docs/demo-plan.md) said the app was not the point. The log was: where did the agent get stuck, did the docs answer it, and what would I change?
 
 <Callout title="About this account">
-This study is a draft awaiting my review. Counts come from the production build log as read on December 12, 2026, which matched the repository's committed export exactly. Implementation of every issue used the Codex harness in T3 Code with gpt-6-astra at medium reasoning effort. Claude Opus 5.5 produced the design studies, did the design pass on the walkthrough video and drafted this write-up from the repository and the live log. The walkthrough narration uses my ElevenLabs voice clone.
+I reviewed and approved this account on December 12, 2026. Counts come from the production build log as read on December 12, 2026, which matched the repository's committed export exactly. Implementation of every issue used the Codex harness in T3 Code with gpt-6-astra at medium reasoning effort. Claude Opus 5.5 produced the design studies, did the design pass on the walkthrough video and drafted this write-up from the repository and the live log. The walkthrough narration uses my ElevenLabs voice clone.
 </Callout>
 
 <VideoEmbed videoId="PrWpuk5rGHA" caption="Walkthrough (2:25): live questions and votes, then the build log and the conflicting pagination instructions. Captions and a transcript are in the repository." />

@@ -53,11 +53,11 @@ describe('Content safety and publication boundaries', () => {
     fs.writeFileSync(path.join(root, 'second', 'index.mdx'), draft);
     expect(() => readStudies(root, publicRoot)).toThrow(/Duplicate slug/);
   });
-  it('publishes the reviewed portfolio including Thoughtjar', () => {
+  it('publishes the reviewed portfolio including Ask the Room', () => {
     const studies = readStudies();
     const published = visibleStudies(studies, 'production');
     expect(published.map(study => study.slug)).toEqual([
-      'chromatic-visual-review', 'thoughtjar', 'motionbrief', 'hermes-hub', 'social-content-agent',
+      'ask-the-room', 'chromatic-visual-review', 'thoughtjar', 'motionbrief', 'hermes-hub', 'social-content-agent',
       'jev-screening-evaluation', 'cbs-fact-post-generator',
     ]);
     expect(published.every(study => study.evidenceReviewed && study.cover)).toBe(true);
