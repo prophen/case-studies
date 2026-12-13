@@ -4,7 +4,7 @@ The narrative is in [the Ask the Room study](../content/case-studies/ask-the-roo
 
 ## Status
 
-Draft (`draft: true`, `evidenceReviewed: false`). On December 12, 2026 Nikema confirmed the title and the "What I learned" section. The remaining claims and the images are still awaiting her review.
+Draft (`draft: true`, `evidenceReviewed: false`). On December 12, 2026 Nikema confirmed the title and the "What I learned" section and approved the four images. She chose not to review more build-log findings for now, so 25 real findings stay labeled unreviewed. The remaining claims still need her review before `evidenceReviewed` is set to true.
 
 ## What was checked, December 12, 2026 (Pacific)
 
@@ -18,7 +18,7 @@ Draft (`draft: true`, `evidenceReviewed: false`). On December 12, 2026 Nikema co
 - `hero-audience-speaker-vote.png` (0:48) and `answered-both-views.png` (0:57.5) are frames extracted with ffmpeg from the walkthrough's final local export. Its SHA-256 matches `docs/video/issue-13/validation.json`. Both frames show a dedicated production demo talk with labeled demo questions. The blue margin notes are video annotations.
 - `build-log-tally.png` and `pagination-packet.png` are signed-out live screenshots of https://beaming-pika-848.convex.site/build-log, captured at 1440×1000. The pagination screenshot shows the entry with its evidence expanded under the Outdated docs filter.
 
-None of the images contain credentials or private personal data.
+None of the images contain credentials or private personal data. Nikema approved all four on December 12, 2026.
 
 ## Gaps not filled
 
