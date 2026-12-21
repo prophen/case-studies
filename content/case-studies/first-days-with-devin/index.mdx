@@ -1,0 +1,113 @@
+---
+slug: first-days-with-devin
+project: Thoughtjar for iPhone
+title: My first four days with Devin Bots
+summary: I asked Devin what was missing from the iPhone version of Thoughtjar. Four days later I was comparing byte counts on my phone and my Mac to see what happened to a recording when I lost my connection.
+draft: true
+featured: false
+cover: /case-studies/first-days-with-devin/five-bots.webp
+coverAlt: Five illustrated Bots float around a jar of fireflies and a pulsing audio waveform.
+coverWidth: 1280
+coverHeight: 720
+coverCaption: "My five Devin Bots, illustrated clockwise from the top: Chief of Staff, Release Manager, Support Lead, QA Tester, and Product Engineer."
+role: Product direction, release decisions, and hands-on iPhone testing
+timeline: December 17–20, 2026
+stack:
+  - Devin Bots
+  - SwiftUI
+  - Xcode
+  - TestFlight
+links:
+  live: https://thoughtjar.app
+  source: https://github.com/prophen/voice-memo
+---
+
+## Where I started
+
+“Nothing is broken so far” was part of my first report to my Product Engineer Bot.
+
+I was already using Thoughtjar on my iPhone. I could record a voice memo, save it, and read the transcript. I wanted more of what I had built for [the web app](https://work.nikema.dev/case-studies/thoughtjar) on my phone.
+
+I mentioned the AI guide and video editing. When the Bot asked me which one I wanted to work on first, I backed up a little.
+
+“there’s more actually. Can you take a look at Thoughtjar.app?”
+
+There was quite a bit more. Of the 35 items in the comparison, six were there, seven were partially implemented, and 22 were missing. The memo library was one of the partials. I had a library on my phone. It only showed the first 50 memos.
+
+I picked Ask Pip first. Pip is the firefly in Thoughtjar. On the web I could ask it a question about my memos and follow a quote back to the recording it came from. I wanted to do that on my phone too.
+
+## I asked Devin which other Bots I needed
+
+My Chief of Staff suggested a QA Tester, a Release Manager, and a Support Lead. I said “build all three.”
+
+The first thing QA needed from me was a verified account. The web app emailed a code the tester couldn't receive. While we were getting that sorted out, QA started testing what you could do without signing in.
+
+<WorkflowSteps>
+  <Step title="QA sent the problem to Product Engineer">The tester recorded the sign-in problems on the web and iPhone and sent the steps to reproduce them.</Step>
+  <Step title="The fix exposed another problem">On the iPhone, the error handling worked on retest, but the instructions for recovering from the error got cut off at a larger text size.</Step>
+  <Step title="QA went back to the same screen">Product Engineer shortened the hint. At the largest text size, QA could see the whole message and the OK button together.</Step>
+</WorkflowSteps>
+
+I could follow that exchange without having to copy the bug report from one conversation to another. The Support Lead had a different problem. It found roadmap items in GitHub, but I hadn't given it a source of customer feedback. There wasn't a support inbox for it to review yet.
+
+Release Manager worked through signing and getting the first build into TestFlight with me. I approved uploading build 1 for internal testing. Apple processed it, and I was looking at “No Builds Available.” Getting a build uploaded and giving a tester access to it were two separate steps.
+
+## I told my Chief of Staff the app was sluggish
+
+“I tested Thoughtjar on my iPhone. Ask pip took a long time to come back with an answer. The app is pretty sluggish overall.”
+
+I sent one message. My Chief of Staff sent the first part to Product Engineer and the second part to QA.
+
+<ProductImage src="/case-studies/first-days-with-devin/handoff.webp" alt="Chief of Staff sent the slow Pip answers to Product Engineer and the launch delay to QA Tester." caption="Animated illustration of the handoff. One report led to a change in how Pip answered and another in what I saw while the library loaded." width="1280" height="720" />
+
+Thoughtjar already generates a summary when it processes a recording. If I asked what my last memo was about, why was I waiting for Pip to generate another answer?
+
+Product Engineer changed that path to reuse the saved summary when it had a quote to support it. That skipped two AI calls. A question comparing several memos still needed a different answer.
+
+QA found something I hadn't described in my message. For a moment when the app opened, my jar was empty. In Thoughtjar, each firefly represents a recording from that week. An empty jar already means something.
+
+The app started showing that it was loading instead. When the Record button was dimmed, it explained that it was refreshing my account and memos. I still had to wait. Now I knew what I was waiting for.
+
+## I thought I had already tested losing my connection
+
+When the question of testing an interrupted upload came up, I reminded my Chief of Staff that I had done that.
+
+In the test I had done, the audio had finished uploading. The app was waiting for confirmation. What would happen if only part of the recording made it off my phone?
+
+I tried to catch an upload in progress. I saved the recording, disconnected, and could still see it on my phone marked “Needs attention.” I never saw the pause I was looking for. I couldn't tell if a single byte had left the phone.
+
+I wanted to keep working on the rest of the app. I also wanted that test to stay open.
+
+<Decision title="Give the recording somewhere I could watch it arrive" why="I didn't have a staging environment. I needed to see how much audio had reached the other end before I disconnected." tradeoff="I could test a real interruption on my phone, but the receiving end would be my Mac, with a fixed transcript instead of live transcription.">
+Release Manager proposed the setup. Product Engineer built a separate app called Jar Upload Test and a small server for my Mac. QA checked how the server handled an incomplete file. I chose to trust the test certificate only inside the test app rather than change the trust settings for my whole phone.
+</Decision>
+
+## It uploaded on its own
+
+My iPhone showed 42,364 of 84,729 bytes sent. My Mac had received 42,364 bytes.
+
+The connection dropped before I could tap Resume. The app said “Interruption not verified.”
+
+My Chief of Staff asked me to check a few things. Airplane Mode was on. Wi-Fi was off. The recording was still there.
+
+When I reconnected, I went back to the conversation and typed, “It uploaded on its own.”
+
+The Mac had one memo with the same ID and one audio file. All 84,729 bytes matched the original from my phone. I accepted that result. Release Manager closed the check for automatic recovery. I hadn't pressed Resume, so I still couldn't tell you what that button would have done.
+
+<ProductImage src="/case-studies/first-days-with-devin/iphone-recovery.webp" alt="The iPhone sent and the Mac received 42,364 bytes before disconnection. After automatic retry, one file matched all 84,729 original bytes." caption="Animated illustration of the December 20 Jar Upload Test on my iPhone and Mac. The byte counts are from the test, not a screen capture." width="1280" height="720" />
+
+## What the evidence says
+
+<Verification>
+  <Evidence title="Pip answering from a saved summary" status="verified" href="https://github.com/prophen/voice-memo/pull/42/files" result="An eligible latest-memo question can use an existing summary and supporting quote.">The timing comparison used simulated delays. I didn't measure the change on my iPhone.&nbsp;</Evidence>
+  <Evidence title="An empty jar while the library loaded" status="verified" href="https://github.com/prophen/voice-memo/pull/43/files" result="The home screen distinguishes a library that's loading from an empty one.">QA saw the loading state on three Simulator relaunches. That check was about what the app displayed, not how fast it opened.&nbsp;</Evidence>
+  <Evidence title="An interrupted upload on my iPhone" status="verified" href="https://github.com/prophen/voice-memo/pull/105/files" result="The phone and Mac agreed on the partial transfer. Automatic retry produced one byte-for-byte match.">The December 20 record covers Jar Upload Test. It doesn't establish how the production service handles the same interruption or approve another TestFlight build.&nbsp;</Evidence>
+</Verification>
+
+## What I learned
+
+<ResultsOrLearnings>
+I could say “the app is pretty sluggish overall” and let two Bots figure out where to look. I could also say I'd already tested something and have my Chief of Staff come back with the part I had missed.
+
+The next time I ask QA to test what happens when I lose my connection, I have a much better question. How much of my recording did the other end have when I went offline?
+</ResultsOrLearnings>
